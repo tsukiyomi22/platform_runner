@@ -33,6 +33,16 @@ def collisions(player, obstacles):
                 return False  # return False if there is a collision
     return True  # return True if there are no collisions
 
+def player_animation():
+    global player_surface, player_index
+    if player_rect.bottom < 300:  # check if the player is in the air, if it is, set the player surface to the jump image
+        player_surface = player_jump
+    else:  # if the player is on the ground, animate the walking by cycling through the walking images
+        player_index += 0.1  # increment the player index by a small amount to control the animation speed
+        if player_index >= len(player_walk):  # reset the player index if it exceeds the number of walking images
+            player_index = 0
+        player_surface = player_walk[int(player_index)]  # set the player surface to the current walking image based on the player index
+
 
 pygame.init()
 width, height = 800, 400
@@ -51,16 +61,30 @@ score_surface = test_font.render('My game', False, (64, 64, 64))  # render the t
 score_rect = score_surface.get_rect(center=(400, 50)) 
 
 # Obstacle
+#Snail
+snail_frame_1 = pygame.image.load('graphics/snail/snail1.png').convert_alpha()
+snail_frame_2 = pygame.image.load('graphics/snail/snail2.png').convert_alpha()
+snail_frames = [snail_frame_1, snail_frame_2] 
+snail_fame_index = 0
+snail_surface = snail_frames[snail_fame_index]  # start with the first snail frame as the snail surface
 
-snail_surface = pygame.image.load('graphics/snail/snail1.png').convert_alpha()
-#snail_rect = snail_surface.get_rect(midbottom=(600, 300))
-fly_surface = pygame.image.load('graphics/fly/fly1.png').convert_alpha()
+#Fly
+fly_frame_1 = pygame.image.load('graphics/fly/fly1.png').convert_alpha()
+fly_frame_2 = pygame.image.load('graphics/fly/fly2.png').convert_alpha()
+fly_frames = [fly_frame_1, fly_frame_2]  # create a list of the fly frames to animate the fly
+fly_frame_index = 0
+fluy_surface = fly_frames[fly_frame_index]  # start with the first fly frame as the fly surface
 
 
 obstacle_rect_list = []  # create an empty list to store the rectangles of the obstacles, we will add new rectangles to this list when we create new obstacles
 
 
-player_surface = pygame.image.load('graphics/Player/player_walk_1.png').convert_alpha()
+player_walk_1 = pygame.image.load('graphics/Player/player_walk_1.png').convert_alpha()
+player_walk_2 = pygame.image.load('graphics/Player/player_walk_2.png').convert_alpha()
+player_walk = [player_walk_1, player_walk_2]  # create a list of the player walking images to animate the player
+player_index = 0
+player_jump = pygame.image.load('graphics/Player/jump.png').convert_alpha()
+player_surface = player_walk[player_index]  # start with the first walking image as the player surface
 player_rect = player_surface.get_rect(midbottom=(80, 300))
 
 #Intro Screen
@@ -81,6 +105,15 @@ game_message_rect = game_message.get_rect(center=(400, 350))
 # Timer
 obstacle_timer = pygame.USEREVENT + 1  # create a custom event for the obstacle timer, we add 1 to pygame.USEREVENT to get a unique event ID
 pygame.time.set_timer(obstacle_timer, 1400)  # set the obstacle timer
+
+snail_animation_timer = pygame.USEREVENT + 2  # create a custom event for the snail animation timer
+pygame.time.set_timer(snail_animation_timer, 500)  # set the snail animation timer
+
+fly_animation_timer = pygame.USEREVENT + 3  # create a custom event for the fly animation timer
+pygame.time.set_timer(fly_animation_timer, 500)  # set the fly animation timer
+
+
+
 
 #game loop
 #running = True
@@ -108,14 +141,25 @@ while True:
                 player_rect.midbottom = (80, 300)  # reset the player position
                 player_gravity = 0  # reset the player gravity
                 start_time = int(pygame.time.get_ticks() / 1000)  # reset the start time to the current time in seconds
-        
-        if event.type == obstacle_timer and game_active:  # check if the obstacle timer event is triggered and the game is active
-            if randint(0, 2):  # randomly decide whether to create a snail or a fly obstacle, we use randint to generate a random integer between 0 and 1, if it is 0 we create a snail, if it is 1 we create a fly
-                obstacle_rect_list.append(snail_surface.get_rect(midbottom=(randint(800, 1100), 300)))  # create a new snail rectangle and add it to the list of obstacle rectangles, we set the midbottom of the rectangle to (800, 300) to start it at the right edge of the screen and on the ground
-            else:
-                obstacle_rect_list.append(fly_surface.get_rect(midbottom=(randint(800, 1100), 250)))  # create a new fly rectangle and add it to the list of obstacle rectangles, we set the midbottom of the rectangle to (800, 250) to start it at the right edge of the screen and in the air
-            #print('timer')  # we can add code here to create a new obstacle, for example by creating a new snail and adding it to a list of obstacles   
-            
+        if game_active: 
+            if event.type == obstacle_timer:  # check if the obstacle timer event is triggered and the game is active
+                if randint(0, 2):  # randomly decide whether to create a snail or a fly obstacle, we use randint to generate a random integer between 0 and 1, if it is 0 we create a snail, if it is 1 we create a fly
+                    obstacle_rect_list.append(snail_surface.get_rect(midbottom=(randint(800, 1100), 300)))  # create a new snail rectangle and add it to the list of obstacle rectangles, we set the midbottom of the rectangle to (800, 300) to start it at the right edge of the screen and on the ground
+                else:
+                    obstacle_rect_list.append(fly_surface.get_rect(midbottom=(randint(800, 1100), 210)))  # create a new fly rectangle and add it to the list of obstacle rectangles, we set the midbottom of the rectangle to (800, 250) to start it at the right edge of the screen and in the air
+                #print('timer')  # we can add code here to create a new obstacle, for example by creating a new snail and adding it to a list of obstacles   
+            if event.type == snail_animation_timer:  # check if the snail animation timer event is triggered and the game is active
+                if snail_fame_index == 0:  # toggle the snail frame index between 0 and 1 to animate the snail
+                    snail_fame_index = 1
+                else:
+                    snail_fame_index = 0
+                snail_surface = snail_frames[snail_fame_index]  # update the snail surface to the current frame based on the snail frame index
+            if event.type == fly_animation_timer:  # check if the fly animation timer event is triggered and the game is active
+                if fly_frame_index == 0:  # toggle the fly frame index between 0 and 1 to animate the fly
+                    fly_frame_index = 1
+                else:
+                    fly_frame_index = 0
+                fly_surface = fly_frames[fly_frame_index]  # update the fly surface to the current frame based on the fly frame index
 
     if game_active:
 
@@ -142,11 +186,12 @@ while True:
         # PLAYER
 
         #player_rect.left += 1  # player doesn't move yet, but we can update the position here if we want to
-        player_gravity += 0.4444  # add gravity to the player, we will set the player gravity to a negative value when the player jumps, and we will add gravity to the player in the game loop to make it fall back down 
+        player_gravity += .3  # add gravity to the player, we will set the player gravity to a negative value when the player jumps, and we will add gravity to the player in the game loop to make it fall back down 
         player_rect.y += player_gravity
         if player_rect.bottom >= 300:  # check if the player is on the ground, if it is, set the bottom of the player rectangle to 300 and reset the gravityo
             player_rect.bottom = 300
             player_gravity = 0
+        player_animation()  # call the player_animation function to update the player surface based on whether the player is in the air or on the ground, and to animate the walking when the player is on the ground
         screen.blit(player_surface, player_rect)
 
 
